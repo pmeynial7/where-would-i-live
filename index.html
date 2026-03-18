@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Where Would I Live?</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+/* ── RESET & VARS ───────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:      #f7f4ef;
+  --white:   #ffffff;
+  --t1:      #1a1a1a;
+  --t2:      #6b6b6b;
+  --tm:      #a8a8a8;
+  --black:   #111111;
+  --border:  #e0ddd8;
+  --hl:      #c9b99a;
+  --font-h:  'Playfair Display', Georgia, serif;
+  --font-b:  'DM Sans', system-ui, sans-serif;
+  --max:     720px;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--t1);
+  font-family: var(--font-b);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: var(--font-b); cursor: pointer; border: none; background: none; }
+a { color: inherit; }
+em { font-style: italic; }
+
+/* ── SCREENS ────────────────────────────────────────── */
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: block; }
+
+/* ── SHARED ─────────────────────────────────────────── */
+.rule { border: none; border-top: 1px solid var(--border); }
+.inner { max-width: var(--max); margin: 0 auto; padding: 0 28px; }
+.lbl {
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.18em;
+  color: var(--tm); font-weight: 400;
+}
+.btn-primary {
+  background: var(--black); color: #fff;
+  font-family: var(--font-b); font-weight: 500; font-size: 0.95rem;
+  letter-spacing: 0.06em; padding: 15px 44px;
+  border: none; cursor: pointer; transition: opacity .15s;
+  display: inline-block;
+}
+.btn-primary:hover { opacity: .82; }
+.btn-outline {
+  background: none; color: var(--t1);
+  font-family: var(--font-b); font-weight: 400; font-size: 0.88rem;
+  letter-spacing: 0.04em; padding: 12px 28px;
+  border: 1px solid var(--border); cursor: pointer; transition: border-color .15s, color .15s;
+}
+.btn-outline:hover { border-color: var(--black); color: var(--black); }
+
+/* ── COVER ──────────────────────────────────────────── */
+#s-cover {
+  display: flex; flex-direction: column;
+  position: relative; overflow: hidden;
+}
+.cover-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 28px;
+}
+.cover-topbar .lbl { color: var(--tm); }
+.cover-rule { border: none; border-top: 1px solid var(--border); }
+.cover-bg-circle {
+  position: absolute;
+  width: min(80vw, 560px); height: min(80vw, 560px);
+  border: 1px solid var(--border); border-radius: 50%;
+  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  pointer-events: none; z-index: 0;
+}
+.cover-body {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  padding: 60px 28px 40px; max-width: var(--max); margin: 0 auto; width: 100%;
+  position: relative; z-index: 1;
+}
+.cover-headline {
+  font-family: var(--font-h); font-style: italic; font-weight: 400;
+  font-size: clamp(3.6rem, 11vw, 7.5rem);
+  line-height: 0.95; letter-spacing: -0.02em;
+  color: var(--t1); margin-bottom: 28px;
+}
+.cover-sub {
+  font-family: var(--font-b); font-weight: 300; font-size: 1rem;
+  color: var(--t2); margin-bottom: 40px; max-width: 380px;
+}
+.cover-last-result {
+  margin-top: 24px; font-size: 0.82rem; color: var(--t2);
+}
+.cover-last-result a {
+  color: var(--t1); text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: var(--border);
+}
+.cover-last-result a:hover { text-decoration-color: var(--t1); }
+.cover-legal {
+  position: absolute; bottom: 24px; left: 28px; right: 28px;
+  font-size: 0.68rem; color: var(--tm); text-align: center;
+}
+
+/* ── QUIZ ───────────────────────────────────────────── */
+#s-quiz { display: none; }
+#s-quiz.active { display: block; }
+.quiz-progress-wrap {
+  position: fixed; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--border); z-index: 100;
+}
+.quiz-progress-fill {
+  height: 100%; background: var(--black);
+  transition: width 0.35s ease;
+}
+.quiz-topbar {
+  padding: 28px 28px 0; max-width: var(--max); margin: 0 auto;
+}
+.quiz-body {
+  max-width: var(--max); margin: 0 auto; padding: 32px 28px 60px;
+}
+.q-text {
+  font-family: var(--font-h); font-weight: 400;
+  font-size: clamp(1.6rem, 4.5vw, 2.3rem);
+  line-height: 1.25; color: var(--t1);
+  margin-bottom: 36px; max-width: 580px;
+}
+.options-list { border-top: 1px solid var(--border); }
+.option-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 0 18px 20px;
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  cursor: pointer; user-select: none;
+  transition: border-left-color .15s, background .1s, padding-left .15s;
+  margin-left: -20px;
+}
+.option-row:hover { background: rgba(0,0,0,.022); }
+.option-row .opt-text {
+  font-size: 0.95rem; color: var(--t1); flex: 1; transition: font-weight .1s;
+  padding-right: 16px;
+}
+.option-row .opt-arrow {
+  opacity: 0; transition: opacity .15s, transform .15s;
+  font-size: 1rem; color: var(--t1); flex-shrink: 0;
+}
+.option-row:hover .opt-arrow { opacity: 1; transform: translateX(4px); }
+.option-row.selected { border-left-color: var(--black); }
+.option-row.selected .opt-text { font-weight: 500; }
+.option-row.selected .opt-arrow { opacity: 1; }
+
+/* Question enter animation */
+@keyframes qIn {
+  from { opacity: 0; transform: translateX(28px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.question-wrap { animation: qIn 0.3s ease forwards; }
+
+/* ── CALCULATING ────────────────────────────────────── */
+#s-calc { display: none; }
+#s-calc.active {
+  display: flex; align-items: center; justify-content: center;
+}
+.calc-inner { text-align: center; padding: 40px 28px; }
+.calc-hl {
+  font-family: var(--font-h); font-style: italic; font-weight: 400;
+  font-size: clamp(2.8rem, 9vw, 5rem);
+  color: var(--t1); margin-bottom: 36px;
+}
+.calc-bar-wrap {
+  width: 200px; height: 1px;
+  background: var(--border); margin: 0 auto 28px; overflow: hidden; position: relative;
+}
+.calc-bar {
+  position: absolute; top: 0; left: 0;
+  height: 100%; width: 55%; background: var(--black);
+  animation: scanLine 1.6s ease-in-out infinite;
+}
+@keyframes scanLine {
+  0%   { left: -55%; }
+  100% { left: 110%; }
+}
+.calc-text {
+  font-size: 0.78rem; color: var(--tm); letter-spacing: 0.06em;
+  transition: opacity .25s; min-height: 1.4em;
+}
+
+/* ── RESULT ─────────────────────────────────────────── */
+#s-result { display: none; }
+#s-result.active { display: block; }
+.result-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 28px; border-bottom: 1px solid var(--border);
+}
+.result-body { max-width: var(--max); margin: 0 auto; padding: 0 28px 60px; }
+
+.result-hero { padding: 52px 0 36px; border-bottom: 1px solid var(--border); }
+.result-country { font-size: 0.65rem; letter-spacing: 0.2em; color: var(--tm); margin-bottom: 12px; }
+.result-city-name {
+  font-family: var(--font-h); font-weight: 700;
+  font-size: clamp(3.8rem, 14vw, 9rem);
+  line-height: 0.88; letter-spacing: -0.03em;
+  color: var(--t1); margin-bottom: 20px;
+  word-break: break-word;
+}
+.result-tagline {
+  font-family: var(--font-h); font-style: italic; font-weight: 400;
+  font-size: clamp(1rem, 2.5vw, 1.3rem);
+  color: var(--t2); max-width: 480px;
+}
+
+.result-match { padding: 32px 0; border-bottom: 1px solid var(--border); }
+.match-number {
+  font-family: var(--font-h); font-weight: 700;
+  font-size: clamp(2.8rem, 9vw, 5.5rem);
+  color: var(--t1); letter-spacing: -0.02em; margin-bottom: 12px;
+}
+.match-track {
+  height: 2px; background: var(--border); max-width: 400px;
+}
+.match-fill {
+  height: 100%; background: var(--black);
+  transition: width 1.2s ease;
+}
+
+.data-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border); margin: 32px 0;
+}
+.data-card { background: var(--bg); padding: 20px 18px; }
+.data-card-icon { font-size: 1.1rem; margin-bottom: 6px; display: block; opacity: .7; }
+.data-card-lbl { font-size: 0.62rem; text-transform: uppercase; letter-spacing: .14em; color: var(--tm); margin-bottom: 5px; }
+.data-card-val { font-size: 0.85rem; color: var(--t1); line-height: 1.4; }
+
+.profile-section { padding: 28px 0; border-top: 1px solid var(--border); }
+.profile-section h3 {
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: .18em;
+  color: var(--tm); margin-bottom: 16px;
+}
+.adj-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.adj-pill {
+  border: 1px solid var(--t1); padding: 7px 18px;
+  font-size: 0.78rem; font-weight: 500; letter-spacing: 0.04em; color: var(--t1);
+}
+
+.reasons-section { padding: 28px 0; border-top: 1px solid var(--border); }
+.reasons-section h3 {
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: .18em;
+  color: var(--tm); margin-bottom: 0;
+}
+.reasons-list { list-style: none; margin-top: 0; }
+.reasons-list li {
+  padding: 14px 0 14px 22px; border-bottom: 1px solid var(--border);
+  position: relative; font-size: 0.92rem; color: var(--t1); line-height: 1.5;
+}
+.reasons-list li:first-child { border-top: 1px solid var(--border); }
+.reasons-list li::before { content: '—'; position: absolute; left: 0; color: var(--tm); }
+
+.runners-section { padding: 28px 0; border-top: 1px solid var(--border); }
+.runners-section h3 {
+  font-size: 0.65rem; text-transform: uppercase; letter-spacing: .18em;
+  color: var(--tm); margin-bottom: 14px;
+}
+.runner-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+.runner-pill {
+  border: 1px solid var(--border); padding: 8px 16px;
+  font-size: 0.8rem; color: var(--t2); cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.runner-pill:hover { border-color: var(--black); color: var(--black); }
+
+.result-actions {
+  padding: 32px 0; display: flex; gap: 12px; flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+}
+
+/* ── FADE TRANSITION ─────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.screen.active { animation: fadeIn 0.3s ease; }
+
+/* ── RESPONSIVE ─────────────────────────────────────── */
+@media (max-width: 540px) {
+  .inner, .cover-body, .quiz-topbar, .quiz-body,
+  .result-body, .result-topbar { padding-left: 20px; padding-right: 20px; }
+  .cover-topbar { padding: 14px 20px; }
+  .btn-primary { width: 100%; text-align: center; padding: 15px 24px; }
+  .data-grid { grid-template-columns: 1fr; }
+  .cover-legal { left: 20px; right: 20px; }
+  .result-actions { flex-direction: column; }
+  .result-actions .btn-primary, .result-actions .btn-outline { width: 100%; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════
+     SCREEN 1 — COVER
+════════════════════════════════════════════════════ -->
+<div id="s-cover" class="screen active">
+  <div class="cover-topbar">
+    <span class="lbl">Where Would I Live?</span>
+    <span class="lbl">Vol. 01 · 2026</span>
+  </div>
+  <hr class="cover-rule" />
+  <div class="cover-bg-circle"></div>
+  <div class="cover-body">
+    <h1 class="cover-headline"><em>Find your<br>city.</em></h1>
+    <p class="cover-sub">10 questions. 30 cities. One perfect match.</p>
+    <button class="btn-primary" onclick="startQuiz()">comenzar →</button>
+    <div class="cover-last-result" id="last-result-wrap" style="display:none">
+      ver tu último resultado:
+      <a href="#" onclick="showLastResult(event)">
+        <span id="last-result-name">—</span> →
+      </a>
+    </div>
+    <p class="cover-legal">tus respuestas se procesan localmente · sin datos enviados a ningún servidor</p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     SCREEN 2 — QUIZ
+════════════════════════════════════════════════════ -->
+<div id="s-quiz" class="screen">
+  <div class="quiz-progress-wrap">
+    <div class="quiz-progress-fill" id="quiz-progress"></div>
+  </div>
+  <div class="quiz-topbar">
+    <span class="lbl" id="q-num">01 / 10</span>
+  </div>
+  <div class="quiz-body">
+    <div id="question-container"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     SCREEN 3 — CALCULATING
+════════════════════════════════════════════════════ -->
+<div id="s-calc" class="screen">
+  <div class="calc-inner">
+    <h2 class="calc-hl"><em>calculando...</em></h2>
+    <div class="calc-bar-wrap"><div class="calc-bar"></div></div>
+    <p class="calc-text" id="calc-text">analizando tu ritmo de vida</p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     SCREEN 4 — RESULT
+════════════════════════════════════════════════════ -->
+<div id="s-result" class="screen">
+  <div class="result-topbar">
+    <span class="lbl">Where Would I Live?</span>
+    <span class="lbl">Vol. 01 · 2026</span>
+  </div>
+  <div class="result-body">
+
+    <div class="result-hero">
+      <div class="result-country lbl" id="r-country"></div>
+      <div class="result-city-name" id="r-city"></div>
+      <div class="result-tagline" id="r-tagline"></div>
+    </div>
+
+    <div class="result-match">
+      <div class="match-number" id="r-match"></div>
+      <div class="match-track"><div class="match-fill" id="r-match-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="data-grid" id="r-cards"></div>
+
+    <div class="profile-section">
+      <h3>Tu perfil</h3>
+      <div class="adj-pills" id="r-adj"></div>
+    </div>
+
+    <div class="reasons-section">
+      <h3>Por qué te encantaría</h3>
+      <ul class="reasons-list" id="r-reasons"></ul>
+    </div>
+
+    <div class="runners-section">
+      <h3>También podrías vivir en</h3>
+      <div class="runner-pills" id="r-runners"></div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn-primary" onclick="restartQuiz()">volver a empezar →</button>
+      <button class="btn-outline" id="copy-btn" onclick="copyResult()">copiar resultado</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ════════════════════════════════════════════════════
+   QUESTIONS DATA
+════════════════════════════════════════════════════ */
+const QUESTIONS = [
+  {
+    text: "Tu fin de semana ideal comienza...",
+    options: [
+      { text: "Con un mercado al aire libre y café en mano",       scores: { clima:1, ritmo:-1, naturaleza:1, cultura:1 } },
+      { text: "Con brunch en restaurante de moda y después museo", scores: { ritmo:0, cultura:2, tamano:1 } },
+      { text: "Con una caminata por el bosque o la montaña",       scores: { naturaleza:2, ritmo:-2, clima:0 } },
+      { text: "Durmiendo hasta tarde y explorando sin plan",       scores: { ritmo:-1, cultura:1, tamano:0 } },
+    ]
+  },
+  {
+    text: "El clima perfecto para ti es...",
+    options: [
+      { text: "Cuatro estaciones marcadas, nieve incluida",       scores: { clima:-2 } },
+      { text: "Mediterráneo — soleado pero no extremo",           scores: { clima:2 } },
+      { text: "Tropical o subtropical — calor todo el año",       scores: { clima:2, naturaleza:1 } },
+      { text: "Fresco y nublado — me concentro mejor así",        scores: { clima:-1 } },
+    ]
+  },
+  {
+    text: "En tu ciudad ideal, te mueves...",
+    options: [
+      { text: "A pie — todo queda cerca",                          scores: { tamano:-1, ritmo:-1 } },
+      { text: "En metro o tram — eficiente y anónimo",            scores: { tamano:1, ritmo:1 } },
+      { text: "En bicicleta — infraestructura ciclista impecable",scores: { naturaleza:1, ritmo:0, tamano:0 } },
+      { text: "En auto — necesito libertad de movimiento",        scores: { tamano:1, naturaleza:-1 } },
+    ]
+  },
+  {
+    text: "La gastronomía de tu ciudad ideal...",
+    options: [
+      { text: "Tiene la mejor escena de restaurantes del mundo",  scores: { cultura:2, costo:-1 } },
+      { text: "Es local, de mercado, auténtica y barata",         scores: { cultura:1, costo:2 } },
+      { text: "Es internacional — puedes comer de todo",          scores: { tamano:1, cultura:1 } },
+      { text: "No me importa mucho — como para vivir",            scores: { cultura:-2 } },
+    ]
+  },
+  {
+    text: "Tu relación con el trabajo es...",
+    options: [
+      { text: "Trabajo para vivir — el balance es todo",          scores: { ritmo:-1, costo:1 } },
+      { text: "Soy ambicioso — quiero oportunidades grandes",     scores: { ritmo:2, tamano:2 } },
+      { text: "Trabajo desde donde quiero — remoto ante todo",    scores: { naturaleza:1, tamano:-1 } },
+      { text: "Quiero construir algo propio — startup, negocio",  scores: { ritmo:1, tamano:1, cultura:1 } },
+    ]
+  },
+  {
+    text: "Tu presupuesto mensual ideal para vivir bien...",
+    options: [
+      { text: "Menos de $1,500 — calidad de vida alta, costo bajo",scores: { costo:2 } },
+      { text: "$1,500–3,000 — cómodo pero consciente",             scores: { costo:1 } },
+      { text: "$3,000–5,000 — prefiero no preocuparme por eso",    scores: { costo:-1 } },
+      { text: "Lo que sea necesario si la ciudad vale la pena",    scores: { costo:-2 } },
+    ]
+  },
+  {
+    text: "Los idiomas en tu vida...",
+    options: [
+      { text: "Solo hablo español — prefiero ciudades hispanohablantes", scores: { idioma:-2 } },
+      { text: "Hablo inglés bien — me adapto fácil",                    scores: { idioma:1 } },
+      { text: "Me encantan los idiomas — aprender uno nuevo es un plus", scores: { idioma:2 } },
+      { text: "Prefiero ciudades donde el español o inglés funcionan",   scores: { idioma:0 } },
+    ]
+  },
+  {
+    text: "La naturaleza en tu vida diaria...",
+    options: [
+      { text: "Necesito parques, agua o montañas cerca",           scores: { naturaleza:2 } },
+      { text: "Me basta con un buen parque urbano",                scores: { naturaleza:0 } },
+      { text: "La naturaleza es para las vacaciones",              scores: { naturaleza:-2 } },
+      { text: "Me gustan las ciudades con río o mar integrado",    scores: { naturaleza:1, clima:1 } },
+    ]
+  },
+  {
+    text: "Tu vida cultural ideal incluye...",
+    options: [
+      { text: "Museos, galerías, arquitectura — alta cultura",     scores: { cultura:2 } },
+      { text: "Música en vivo, bares, vida nocturna",              scores: { cultura:1, ritmo:2 } },
+      { text: "Festivales, mercados, vida de barrio",              scores: { cultura:1, ritmo:0 } },
+      { text: "Paz, silencio, y leer un libro en un café",         scores: { cultura:0, ritmo:-2 } },
+    ]
+  },
+  {
+    text: "En 5 años te imaginas...",
+    options: [
+      { text: "Echando raíces — quiero una ciudad para toda la vida", scores: { ritmo:-1, costo:1 } },
+      { text: "Habiendo vivido en al menos 3 países distintos",       scores: { idioma:2, tamano:1 } },
+      { text: "Con un departamento propio en una ciudad que amo",     scores: { cultura:1, costo:-1 } },
+      { text: "Volviendo a Latinoamérica — mis raíces importan",      scores: { idioma:-1, costo:1 } },
+    ]
+  },
+];
+
+/* ════════════════════════════════════════════════════
+   CITIES DATA
+════════════════════════════════════════════════════ */
+const CITIES = [
+  // EUROPA
+  { name:"Lisboa",       country:"Portugal",       tagline:"la ciudad que te abraza sin apurarte",
+    clima:2,  ritmo:-1, naturaleza:1,  cultura:2,  idioma:1,  costo:2,  tamano:0,
+    weather:"Mediterráneo · 18°C", cost:"Moderado · ~$1,800/mes", language:"Portugués · inglés funciona", pace:"Tranquilo · gran calidad de vida",
+    reasons:["Barrios históricos a 15 min del mar","Escena gastronómica entre las mejores de Europa","Comunidad internacional joven y creativa"] },
+
+  { name:"Amsterdam",    country:"Países Bajos",   tagline:"donde la libertad tiene canales",
+    clima:-1, ritmo:1,  naturaleza:1,  cultura:2,  idioma:2,  costo:-1, tamano:0,
+    weather:"Templado · lluvioso · 10°C", cost:"Alto · ~$3,200/mes", language:"Holandés · inglés perfecto", pace:"Activo · ciclista por naturaleza",
+    reasons:["Todo en bicicleta — literalmente","Tolerancia y diversidad cultural únicas","Museos de clase mundial en cada esquina"] },
+
+  { name:"París",        country:"Francia",         tagline:"la ciudad que nunca te deja indiferente",
+    clima:0,  ritmo:0,  naturaleza:0,  cultura:2,  idioma:0,  costo:-2, tamano:2,
+    weather:"Templado · 4 estaciones", cost:"Muy alto · ~$3,500/mes", language:"Francés esencial", pace:"Intenso · cosmopolita",
+    reasons:["La capital cultural del mundo sin discusión","Arquitectura y arte en cada calle","Food scene imbatible"] },
+
+  { name:"Barcelona",    country:"España",          tagline:"donde el mar y la ciudad son la misma cosa",
+    clima:2,  ritmo:1,  naturaleza:1,  cultura:2,  idioma:-1, costo:0,  tamano:1,
+    weather:"Mediterráneo · 20°C", cost:"Moderado-alto · ~$2,400/mes", language:"Español/Catalán · muy accesible", pace:"Vibrante · nunca para",
+    reasons:["Playa a 20 minutos del centro","Gaudí y arquitectura modernista única","Vida nocturna y gastronómica top Europa"] },
+
+  { name:"Berlín",       country:"Alemania",        tagline:"la ciudad que se reinventa sin parar",
+    clima:-1, ritmo:1,  naturaleza:0,  cultura:2,  idioma:1,  costo:1,  tamano:2,
+    weather:"Continental · inviernos fríos", cost:"Moderado · ~$2,200/mes", language:"Alemán · inglés muy funcional", pace:"Creativo · intenso",
+    reasons:["Escena musical y artística más potente de Europa","Historia palpable en cada esquina","Asequible para ser capital europea"] },
+
+  { name:"Estocolmo",    country:"Suecia",          tagline:"diseño, naturaleza y orden en perfecta armonía",
+    clima:-2, ritmo:0,  naturaleza:2,  cultura:1,  idioma:2,  costo:-2, tamano:0,
+    weather:"Frío · inviernos oscuros · veranos mágicos", cost:"Muy alto · ~$3,800/mes", language:"Sueco · inglés perfecto", pace:"Ordenado · tranquilo",
+    reasons:["Naturaleza integrada en la ciudad — agua por todos lados","Sociedad más igualitaria del mundo","Diseño y arquitectura de primer nivel"] },
+
+  { name:"Zürich",       country:"Suiza",           tagline:"donde la eficiencia es un arte de vida",
+    clima:-1, ritmo:0,  naturaleza:2,  cultura:1,  idioma:1,  costo:-2, tamano:-1,
+    weather:"4 estaciones · nevadas reales", cost:"El más alto · ~$5,000/mes", language:"Alemán/Francés · inglés funciona", pace:"Eficiente · preciso",
+    reasons:["Calidad de vida número 1 del mundo consistentemente","Lago y Alpes a minutos del centro","Sistema de transporte perfecto"] },
+
+  { name:"Viena",        country:"Austria",         tagline:"el café, la música, y la eternidad",
+    clima:-1, ritmo:-1, naturaleza:1,  cultura:2,  idioma:0,  costo:0,  tamano:1,
+    weather:"Continental · 4 estaciones", cost:"Moderado · ~$2,500/mes", language:"Alemán · inglés moderado", pace:"Elegante · pausado",
+    reasons:["Capital mundial de la música clásica","Cultura de cafeterías como estilo de vida","Arquitectura imperial impresionante"] },
+
+  { name:"Madrid",       country:"España",          tagline:"la ciudad que nunca se apaga",
+    clima:1,  ritmo:2,  naturaleza:0,  cultura:2,  idioma:-2, costo:0,  tamano:2,
+    weather:"Seco · veranos calientes · inviernos suaves", cost:"Moderado · ~$2,200/mes", language:"Español puro", pace:"Intenso · noctámbulo",
+    reasons:["Mejor vida nocturna y gastronómica de Europa","Prado, Reina Sofía, Thyssen — arte sin fin","Capital vibrante con mucho verde urbano"] },
+
+  { name:"Copenhague",   country:"Dinamarca",       tagline:"hygge, diseño y la bicicleta como filosofía",
+    clima:-2, ritmo:-1, naturaleza:1,  cultura:1,  idioma:2,  costo:-2, tamano:-1,
+    weather:"Frío húmedo · veranos cortos", cost:"Muy alto · ~$3,600/mes", language:"Danés · inglés perfecto", pace:"Tranquilo · equilibrado",
+    reasons:["El concepto hygge como forma de vida real","Ciudad más ciclable del mundo","Gastronomía nórdica — referente mundial"] },
+
+  // LATINOAMÉRICA
+  { name:"Buenos Aires", country:"Argentina",       tagline:"Europa en el sur, con más pasión",
+    clima:1,  ritmo:1,  naturaleza:0,  cultura:2,  idioma:-2, costo:2,  tamano:2,
+    weather:"Templado · 4 estaciones suaves", cost:"Muy bajo · ~$800/mes", language:"Español rioplatense", pace:"Intenso · apasionado",
+    reasons:["La ciudad más europea fuera de Europa","Tango, asado, psicoanálisis — cultura única","Costo de vida increíblemente bajo hoy"] },
+
+  { name:"Ciudad de México", country:"México",      tagline:"la megalópolis que lo tiene todo",
+    clima:1,  ritmo:2,  naturaleza:0,  cultura:2,  idioma:-2, costo:1,  tamano:2,
+    weather:"Primaveral todo el año · 2,200m altitud", cost:"Bajo-moderado · ~$1,400/mes", language:"Español mexicano", pace:"Caótico · vibrante",
+    reasons:["Gastronomía mejor del mundo según muchos","Escena cultural y artística brutal","Barrios como Condesa y Roma — nivel mundial"] },
+
+  { name:"Medellín",     country:"Colombia",        tagline:"la ciudad de la eterna primavera",
+    clima:2,  ritmo:0,  naturaleza:2,  cultura:1,  idioma:-2, costo:2,  tamano:0,
+    weather:"Primavera eterna · 22°C siempre", cost:"Muy bajo · ~$900/mes", language:"Español colombiano", pace:"Amigable · tranquilo",
+    reasons:["Clima perfecto 365 días al año sin excepción","Transformación urbana más inspiradora del mundo","Comunidad internacional de nómadas digitales"] },
+
+  { name:"Santiago",     country:"Chile",           tagline:"montañas nevadas a 45 minutos del centro",
+    clima:1,  ritmo:1,  naturaleza:2,  cultura:1,  idioma:-2, costo:0,  tamano:1,
+    weather:"Semiárido · 4 estaciones · sol frecuente", cost:"Moderado · ~$1,600/mes", language:"Español chileno", pace:"Ordenado · eficiente",
+    reasons:["Cordillera de los Andes visible desde la ciudad","La ciudad más desarrollada de Sudamérica","Ski y Valparaíso a menos de 2 horas"] },
+
+  { name:"São Paulo",    country:"Brasil",          tagline:"la ciudad que nunca duerme ni para",
+    clima:2,  ritmo:2,  naturaleza:0,  cultura:2,  idioma:0,  costo:1,  tamano:2,
+    weather:"Subtropical · lluvias frecuentes", cost:"Moderado · ~$1,500/mes", language:"Portugués brasileño", pace:"Frenético · sin parar",
+    reasons:["Centro financiero y cultural de Sudamérica","Gastronomía multicultural sin igual","Vida nocturna más intensa del continente"] },
+
+  { name:"Montevideo",   country:"Uruguay",         tagline:"calidad de vida, mar, y tranquilidad real",
+    clima:0,  ritmo:-2, naturaleza:1,  cultura:1,  idioma:-2, costo:1,  tamano:-1,
+    weather:"Templado · viento costero frecuente", cost:"Moderado · ~$1,400/mes", language:"Español rioplatense", pace:"Muy tranquilo · pausado",
+    reasons:["País más estable y seguro de Sudamérica","Rambla frente al Río de la Plata para caminar","Calidad de vida alta con ritmo humano"] },
+
+  // NORTEAMÉRICA
+  { name:"Nueva York",   country:"Estados Unidos",  tagline:"si puedes aquí, puedes en cualquier lado",
+    clima:-1, ritmo:2,  naturaleza:-1, cultura:2,  idioma:2,  costo:-2, tamano:2,
+    weather:"4 estaciones extremas · veranos húmedos", cost:"Altísimo · ~$4,500/mes", language:"Inglés global", pace:"El más intenso del mundo",
+    reasons:["Capital cultural y financiera del mundo","Todo existe aquí — cualquier industria","Energía única e inigualable en el planeta"] },
+
+  { name:"San Francisco",country:"Estados Unidos",  tagline:"donde se inventan las cosas que usas mañana",
+    clima:1,  ritmo:1,  naturaleza:2,  cultura:1,  idioma:2,  costo:-2, tamano:1,
+    weather:"Templado · niebla matutina · 16°C", cost:"El más caro · ~$5,000/mes", language:"Inglés · muy multicultural", pace:"Ambicioso · innovador",
+    reasons:["Epicentro tecnológico y emprendedor del mundo","Bay Area — naturaleza espectacular cerca","Diversidad cultural de primer nivel"] },
+
+  { name:"Montreal",     country:"Canadá",          tagline:"bilingüe, creativa, y con los mejores inviernos",
+    clima:-2, ritmo:0,  naturaleza:1,  cultura:2,  idioma:1,  costo:1,  tamano:1,
+    weather:"Inviernos muy fríos · veranos perfectos", cost:"Moderado · ~$2,000/mes", language:"Francés/Inglés · muy accesible", pace:"Creativo · equilibrado",
+    reasons:["Ciudad más cultural de Norteamérica per capita","Bilingüe — aprende francés viviendo","Escena musical y gastronómica brutal"] },
+
+  { name:"Vancouver",    country:"Canadá",          tagline:"montañas, océano, y la mejor calidad de vida",
+    clima:0,  ritmo:0,  naturaleza:2,  cultura:1,  idioma:2,  costo:-1, tamano:0,
+    weather:"Templado · lluvioso · sin nieve en centro", cost:"Alto · ~$3,200/mes", language:"Inglés · muy multicultural", pace:"Activo · outdoor lover",
+    reasons:["Esquí y surf el mismo día — literalmente","La ciudad más bonita de Norteamérica","Multiculturalidad real — 40% inmigrante"] },
+
+  { name:"Toronto",      country:"Canadá",          tagline:"la ciudad más multicultural del planeta",
+    clima:-1, ritmo:1,  naturaleza:0,  cultura:2,  idioma:2,  costo:-1, tamano:2,
+    weather:"4 estaciones · inviernos fríos", cost:"Alto · ~$3,000/mes", language:"Inglés · 200 idiomas hablados", pace:"Cosmopolita · eficiente",
+    reasons:["200 nacionalidades — diversidad sin igual","Economía fuerte con muchas oportunidades","Barrios únicos — cada uno un mundo distinto"] },
+
+  { name:"Chicago",      country:"Estados Unidos",  tagline:"arquitectura, jazz, y vientos que forman carácter",
+    clima:-2, ritmo:1,  naturaleza:1,  cultura:2,  idioma:2,  costo:0,  tamano:1,
+    weather:"Extremo · -20°C en invierno · calor en verano", cost:"Moderado · ~$2,400/mes", language:"Inglés americano", pace:"Intenso pero humano",
+    reasons:["Arquitectura más impresionante de Norteamérica","Lakefront — lago Michigan como mar interior","NYC sin el precio ni el caos"] },
+
+  { name:"Miami",        country:"Estados Unidos",  tagline:"donde Latinoamérica se encuentra con el mundo",
+    clima:2,  ritmo:1,  naturaleza:1,  cultura:1,  idioma:0,  costo:-1, tamano:1,
+    weather:"Tropical · húmedo · sol todo el año", cost:"Alto · ~$3,000/mes", language:"Español/Inglés al 50%", pace:"Vibrante · playero",
+    reasons:["La ciudad más latina de Estados Unidos","Playa, arte (Wynwood), y negocios juntos","Gateway entre Latinoamérica y EEUU"] },
+
+  { name:"Los Ángeles",  country:"Estados Unidos",  tagline:"el sueño californiano bajo el sol eterno",
+    clima:2,  ritmo:1,  naturaleza:1,  cultura:1,  idioma:2,  costo:-2, tamano:2,
+    weather:"Mediterráneo · soleado · 22°C", cost:"Muy alto · ~$4,000/mes", language:"Inglés · español muy presente", pace:"Relajado pero ambicioso",
+    reasons:["Clima perfecto casi todo el año","Industria creativa — cine, música, arte","Diversidad cultural californiana única"] },
+
+  { name:"Austin",       country:"Estados Unidos",  tagline:"keep it weird — tech y cultura en el sur",
+    clima:1,  ritmo:1,  naturaleza:1,  cultura:1,  idioma:2,  costo:0,  tamano:0,
+    weather:"Cálido · veranos muy calientes", cost:"Moderado · ~$2,200/mes", language:"Inglés americano", pace:"Relajado · creativo",
+    reasons:["Hub tecnológico que creció exponencialmente","Escena musical live más activa de EEUU","Balance trabajo-vida mejor que las coasts"] },
+
+  { name:"Quebec",       country:"Canadá",          tagline:"Francia en Norteamérica, con nieve y castillos",
+    clima:-2, ritmo:-1, naturaleza:1,  cultura:2,  idioma:0,  costo:1,  tamano:-1,
+    weather:"Inviernos épicos · veranos cortos perfectos", cost:"Bajo · ~$1,600/mes", language:"Francés principalmente", pace:"Tranquilo · cultural",
+    reasons:["La ciudad más europea de Norteamérica","Casco histórico Patrimonio UNESCO","Costo de vida muy razonable para Canadá"] },
+
+  { name:"Portland",     country:"Estados Unidos",  tagline:"café de especialidad, bosques, y vivir diferente",
+    clima:0,  ritmo:-1, naturaleza:2,  cultura:1,  idioma:2,  costo:0,  tamano:-1,
+    weather:"Templado · lluvioso · verde", cost:"Moderado · ~$2,200/mes", language:"Inglés americano", pace:"Alternativo · tranquilo",
+    reasons:["La ciudad más 'weird' y creativa de EEUU","Naturaleza increíble — Cascades y costa cerca","Escena gastronómica y de café de primer nivel"] },
+
+  { name:"Bogotá",       country:"Colombia",        tagline:"la capital más sorprendente de Sudamérica",
+    clima:1,  ritmo:1,  naturaleza:1,  cultura:2,  idioma:-2, costo:2,  tamano:2,
+    weather:"Fresco · 14°C todo el año · 2,600m", cost:"Muy bajo · ~$900/mes", language:"Español colombiano", pace:"Caótico pero cultural",
+    reasons:["Transformación cultural increíble en 10 años","Gastronomía emergente — top mundial","Ciclovía dominical — 120km de calles sin autos"] },
+
+  { name:"Lima",         country:"Perú",            tagline:"la capital gastronómica del mundo",
+    clima:1,  ritmo:1,  naturaleza:1,  cultura:2,  idioma:-2, costo:2,  tamano:2,
+    weather:"Árido · nublado · 18°C sin lluvia", cost:"Bajo · ~$1,100/mes", language:"Español peruano", pace:"Intenso · gastronómico",
+    reasons:["Gastronomía #1 del mundo según expertos","Barrio Miraflores — acantilados sobre el Pacífico","Hub entre Sudamérica y el mundo"] },
+
+  { name:"Valparaíso",   country:"Chile",           tagline:"el caos colorido más hermoso del Pacífico",
+    clima:1,  ritmo:-1, naturaleza:2,  cultura:2,  idioma:-2, costo:2,  tamano:-1,
+    weather:"Mediterráneo costero · fresco", cost:"Bajo · ~$900/mes", language:"Español chileno", pace:"Bohemio · creativo",
+    reasons:["Ciudad patrimonio UNESCO — murales en cada cerro","Puerto histórico con carácter único","Comunidad artística y universitaria vibrante"] },
+];
+
+const DIMS = ['clima','ritmo','naturaleza','cultura','idioma','costo','tamano'];
+const CALC_TEXTS = [
+  "analizando tu ritmo de vida",
+  "consultando el clima",
+  "revisando los mercados del domingo",
+  "midiendo la calidad del café",
+  "checkeando los precios del arriendo",
+];
+
+/* ════════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════════ */
+let currentQ    = 0;
+let answers     = [];
+let results     = null;
+let profile     = null;
+let selecting   = false;
+let calcInterval = null;
+
+/* ════════════════════════════════════════════════════
+   SCREEN MANAGEMENT
+════════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ════════════════════════════════════════════════════
+   COVER
+════════════════════════════════════════════════════ */
+function initCover() {
+  try {
+    const saved = localStorage.getItem('wwil_result');
+    if (saved) {
+      const d = JSON.parse(saved);
+      document.getElementById('last-result-name').textContent = d.city;
+      document.getElementById('last-result-wrap').style.display = 'block';
+    }
+  } catch {}
+}
+
+function showLastResult(e) {
+  e.preventDefault();
+  try {
+    const saved = localStorage.getItem('wwil_result');
+    if (!saved) return;
+    const d = JSON.parse(saved);
+    const city = CITIES.find(c => c.name === d.city);
+    if (!city) return;
+    const scored = city;
+    renderResult({ ...scored, match: d.match }, d.runners, d.adjectives);
+    showScreen('s-result');
+    window.scrollTo(0, 0);
+  } catch {}
+}
+
+/* ════════════════════════════════════════════════════
+   QUIZ
+════════════════════════════════════════════════════ */
+function startQuiz() {
+  currentQ = 0;
+  answers  = [];
+  selecting = false;
+  showScreen('s-quiz');
+  renderQuestion(0);
+}
+function restartQuiz() {
+  startQuiz();
+}
+
+function renderQuestion(index) {
+  const q = QUESTIONS[index];
+  const container = document.getElementById('question-container');
+
+  const wrap = document.createElement('div');
+  wrap.className = 'question-wrap';
+  wrap.innerHTML = `
+    <h2 class="q-text">${q.text}</h2>
+    <div class="options-list">
+      ${q.options.map((opt, i) => `
+        <div class="option-row" id="opt-${i}" onclick="selectAnswer(${i})">
+          <span class="opt-text">${opt.text}</span>
+          <span class="opt-arrow">→</span>
+        </div>`).join('')}
+    </div>`;
+
+  container.innerHTML = '';
+  container.appendChild(wrap);
+
+  // Progress
+  const pct = (index / QUESTIONS.length) * 100;
+  document.getElementById('quiz-progress').style.width = pct + '%';
+  document.getElementById('q-num').textContent =
+    String(index + 1).padStart(2,'0') + ' / ' + String(QUESTIONS.length).padStart(2,'0');
+}
+
+function selectAnswer(optIndex) {
+  if (selecting) return;
+  selecting = true;
+
+  // Visual feedback
+  const row = document.getElementById('opt-' + optIndex);
+  if (row) row.classList.add('selected');
+
+  answers.push(QUESTIONS[currentQ].options[optIndex].scores);
+  currentQ++;
+
+  setTimeout(() => {
+    selecting = false;
+    if (currentQ >= QUESTIONS.length) {
+      beginCalculating();
+    } else {
+      renderQuestion(currentQ);
+    }
+  }, 320);
+}
+
+/* ════════════════════════════════════════════════════
+   CALCULATING
+════════════════════════════════════════════════════ */
+function beginCalculating() {
+  showScreen('s-calc');
+
+  let i = 0;
+  const el = document.getElementById('calc-text');
+  el.textContent = CALC_TEXTS[0];
+
+  calcInterval = setInterval(() => {
+    i = (i + 1) % CALC_TEXTS.length;
+    el.style.opacity = '0';
+    setTimeout(() => {
+      el.textContent = CALC_TEXTS[i];
+      el.style.opacity = '1';
+    }, 200);
+  }, 850);
+
+  setTimeout(() => {
+    clearInterval(calcInterval);
+    finishCalculation();
+  }, 2500);
+}
+
+/* ════════════════════════════════════════════════════
+   SCORING ALGORITHM
+════════════════════════════════════════════════════ */
+function computeProfile(ans) {
+  const p = {};
+  DIMS.forEach(d => p[d] = 0);
+  ans.forEach(a => DIMS.forEach(d => p[d] += a[d] || 0));
+  return p;
+}
+
+function scoreCity(city, prof) {
+  let score = 0, maxPossible = 0;
+  DIMS.forEach(d => {
+    const diff = Math.abs(prof[d] - city[d] * 2.5);
+    const maxDiff = 20;
+    score += maxDiff - diff;
+    maxPossible += maxDiff;
+  });
+  return Math.round((score / maxPossible) * 100);
+}
+
+function getProfileAdjectives(prof) {
+  const map = {
+    clima:     { pos:'soleado',      neg:'nórdico'      },
+    ritmo:     { pos:'dinámico',     neg:'tranquilidad'  },
+    naturaleza:{ pos:'naturaleza',   neg:'urbanita'      },
+    cultura:   { pos:'cultural',     neg:'práctico'      },
+    idioma:    { pos:'global',       neg:'enraizado'     },
+    costo:     { pos:'pragmático',   neg:'audaz'         },
+    tamano:    { pos:'cosmopolita',  neg:'intimidad'     },
+  };
+  return DIMS
+    .map(d => ({ d, abs: Math.abs(prof[d]), val: prof[d] }))
+    .sort((a, b) => b.abs - a.abs)
+    .slice(0, 3)
+    .map(e => e.val >= 0 ? map[e.d].pos : map[e.d].neg);
+}
+
+function finishCalculation() {
+  profile = computeProfile(answers);
+  const scored = CITIES
+    .map(c => ({ ...c, match: scoreCity(c, profile) }))
+    .sort((a, b) => b.match - a.match);
+
+  results = scored;
+  const top = scored[0];
+  const runners = scored.slice(1, 4).map(c => ({ name: c.name, match: c.match }));
+  const adjectives = getProfileAdjectives(profile);
+
+  // Persist
+  try {
+    localStorage.setItem('wwil_result', JSON.stringify({
+      city: top.name, match: top.match,
+      runners, adjectives,
+    }));
+  } catch {}
+
+  renderResult(top, runners, adjectives);
+  showScreen('s-result');
+  window.scrollTo(0, 0);
+
+  // Animate match bar after brief delay
+  setTimeout(() => {
+    document.getElementById('r-match-fill').style.width = top.match + '%';
+  }, 200);
+}
+
+/* ════════════════════════════════════════════════════
+   RESULT RENDERING
+════════════════════════════════════════════════════ */
+function renderResult(city, runners, adjectives) {
+  document.getElementById('r-country').textContent = city.country.toUpperCase();
+  document.getElementById('r-city').textContent    = city.name;
+  document.getElementById('r-tagline').textContent = city.tagline;
+  document.getElementById('r-match').textContent   = city.match + '% match';
+  document.getElementById('r-match-fill').style.width = '0%';
+
+  // Data cards
+  document.getElementById('r-cards').innerHTML = `
+    <div class="data-card">
+      <span class="data-card-icon">◑</span>
+      <div class="data-card-lbl">Clima</div>
+      <div class="data-card-val">${city.weather}</div>
+    </div>
+    <div class="data-card">
+      <span class="data-card-icon">◎</span>
+      <div class="data-card-lbl">Costo de vida</div>
+      <div class="data-card-val">${city.cost}</div>
+    </div>
+    <div class="data-card">
+      <span class="data-card-icon">◈</span>
+      <div class="data-card-lbl">Idioma</div>
+      <div class="data-card-val">${city.language}</div>
+    </div>
+    <div class="data-card">
+      <span class="data-card-icon">◆</span>
+      <div class="data-card-lbl">Ritmo</div>
+      <div class="data-card-val">${city.pace}</div>
+    </div>`;
+
+  // Adjective pills
+  document.getElementById('r-adj').innerHTML =
+    adjectives.map(a => `<span class="adj-pill">${a}</span>`).join('');
+
+  // Reasons
+  document.getElementById('r-reasons').innerHTML =
+    city.reasons.map(r => `<li>${r}</li>`).join('');
+
+  // Runner-ups
+  document.getElementById('r-runners').innerHTML =
+    runners.map(r => `<span class="runner-pill">${r.name} — ${r.match}%</span>`).join('');
+}
+
+/* ════════════════════════════════════════════════════
+   COPY TO CLIPBOARD
+════════════════════════════════════════════════════ */
+function copyResult() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('wwil_result') || '{}');
+    const text = `Según Where Would I Live, mi ciudad ideal es ${saved.city} (${saved.match}% match). ¿Y la tuya? ${window.location.href}`;
+    const btn = document.getElementById('copy-btn');
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'copiado ✓';
+      setTimeout(() => { btn.textContent = 'copiar resultado'; }, 2200);
+    }).catch(() => {
+      const el = document.createElement('textarea');
+      el.value = text; el.style.position = 'fixed'; el.style.opacity = '0';
+      document.body.appendChild(el); el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      btn.textContent = 'copiado ✓';
+      setTimeout(() => { btn.textContent = 'copiar resultado'; }, 2200);
+    });
+  } catch {}
+}
+
+/* ════════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', initCover);
+</script>
+</body>
+</html>
